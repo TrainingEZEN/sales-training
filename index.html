@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>견적 시 품질 관련 참고 사항 — 영업부 교육</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1d2430; --sub:#5b6575; --line:#e3e7ee;
+    --blue:#2463d6; --orange:#d9720f; --purple:#7b4bd1; --green:#1e8a4c; --red:#d03a3a; --gray:#6b7280;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  button{font:inherit;cursor:pointer}
+  .hidden{display:none!important}
+
+  /* 로그인 */
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .login-box{background:var(--card);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.08);padding:32px;width:100%;max-width:380px}
+  .login-box h1{font-size:20px;margin:0 0 4px}
+  .login-box p{margin:0 0 20px;color:var(--sub);font-size:14px}
+  .login-box label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
+  .login-box input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+  .btn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600}
+  .btn.full{width:100%;margin-top:20px}
+  .btn.ghost{background:transparent;color:var(--sub);border:1px solid var(--line)}
+  .btn.danger{background:var(--red)}
+  .msg{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+
+  /* 상단 */
+  header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .top{max-width:1000px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .top h1{font-size:18px;margin:0;flex:1;min-width:220px}
+  .badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#eef2ff;color:var(--blue);font-weight:600}
+  .badge.admin{background:#fdecec;color:var(--red)}
+  #search{padding:8px 12px;border:1px solid var(--line);border-radius:8px;min-width:220px;font-size:14px}
+  .tabs{max-width:1000px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+  .tab{border:0;background:none;padding:10px 14px;border-bottom:3px solid transparent;color:var(--sub);white-space:nowrap;font-weight:600}
+  .tab.on{color:var(--ink)}
+  .tab.on.blue{border-color:var(--blue)} .tab.on.orange{border-color:var(--orange)}
+
+  main{max-width:1000px;margin:0 auto;padding:20px}
+  .legend{font-size:13px;color:var(--sub);margin-bottom:16px;display:flex;gap:14px;flex-wrap:wrap}
+  .legend b{font-weight:700}
+  .cat-desc{background:var(--card);border-left:4px solid var(--blue);padding:12px 16px;border-radius:8px;margin-bottom:20px;color:var(--sub)}
+  .cat-desc.orange{border-color:var(--orange)}
+  .section{margin-bottom:26px}
+  .section h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .notice{background:#fff8e6;border:1px solid #f3e1b0;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:10px;white-space:pre-line}
+  .menu{display:grid;gap:8px}
+  .menu-item{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;transition:.15s}
+  .menu-item:hover{border-color:var(--blue);box-shadow:0 2px 10px rgba(36,99,214,.08)}
+  .menu-item .en{font-weight:600}
+  .menu-item .ko{color:var(--sub);font-size:14px}
+  .menu-item .arrow{margin-left:auto;color:var(--gray);flex-shrink:0}
+  .tag{font-size:11px;padding:1px 6px;border-radius:4px;background:#f0f1f4;color:var(--gray);margin-left:6px;vertical-align:middle}
+  .add-btn{margin-top:8px;font-size:13px}
+  .empty{color:var(--sub);text-align:center;padding:40px}
+
+  /* 팝업 */
+  #overlay{position:fixed;inset:0;background:rgba(15,20,30,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
+  .modal{background:var(--card);border-radius:14px;width:100%;max-width:720px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .modal-head{display:flex;gap:12px;align-items:flex-start;padding:18px 20px;border-bottom:1px solid var(--line)}
+  .modal-head .t{flex:1}
+  .modal-head .crumb{font-size:12px;color:var(--sub)}
+  .modal-head .en{font-size:18px;font-weight:700;margin:2px 0}
+  .modal-head .ko{color:var(--sub)}
+  .close{border:0;background:#f0f1f4;border-radius:8px;width:36px;height:36px;font-size:20px;line-height:1;color:var(--ink);flex-shrink:0}
+  .close:hover{background:#e3e5ea}
+  .modal-body{padding:16px 20px;overflow-y:auto}
+  .modal-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+  .ref-note{font-size:13px;color:var(--sub);background:#f5f6f8;border-radius:6px;padding:6px 10px;margin-bottom:12px}
+
+  details.acc{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
+  details.acc>summary{list-style:none;padding:11px 14px;font-weight:700;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+  details.acc>summary::-webkit-details-marker{display:none}
+  details.acc>summary::before{content:"▸";transition:.15s;color:var(--gray)}
+  details.acc[open]>summary::before{transform:rotate(90deg)}
+  details.acc .acc-body{padding:0 14px 12px 32px;white-space:pre-line}
+  .c-purple>summary{color:var(--purple)} .c-blue>summary{color:var(--blue)} .c-green>summary{color:var(--green)}
+  .c-red>summary{color:var(--red)} .c-gray>summary{color:var(--ink)}
+  .sub-wrap{margin-top:14px}
+  .sub-wrap h4{margin:0 0 8px;font-size:14px;color:var(--sub)}
+  details.sub{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fafbfc}
+  details.sub>summary{list-style:none;padding:10px 14px;cursor:pointer;font-weight:600}
+  details.sub>summary::-webkit-details-marker{display:none}
+  details.sub>summary .ko{font-weight:400;color:var(--sub);font-size:14px}
+  details.sub .inner{padding:0 12px 6px}
+
+  /* 편집 */
+  .form label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+  .form input,.form textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px}
+  .form textarea{min-height:70px;resize:vertical}
+  .form .hint{font-size:12px;color:var(--sub);font-weight:400}
+
+  @media (max-width:600px){
+    .modal{max-height:94vh} .top h1{font-size:16px} #search{min-width:0;flex:1}
+  }
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<section id="login" class="hidden">
+  <form class="login-box" id="loginForm">
+    <h1>견적 시 품질 관련 참고 사항</h1>
+    <p>영업부 교육 페이지입니다. 발급받은 아이디로 로그인하세요.</p>
+    <label for="email">아이디</label>
+    <input id="email" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+    <label for="pw">비밀번호</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn full" type="submit">로그인</button>
+    <div class="msg" id="loginMsg"></div>
+  </form>
+</section>
+
+<!-- 본문 -->
+<section id="app" class="hidden">
+  <header>
+    <div class="top">
+      <h1>견적 시 품질 관련 참고 사항</h1>
+      <span class="badge" id="roleBadge"></span>
+      <input id="search" type="search" placeholder="검색 (예: PMI, 수압, MTC)">
+      <button class="btn ghost" id="logout">로그아웃</button>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+  <main>
+    <div class="legend">
+      <span><b style="color:var(--purple)">■</b> 약어·용어 풀이</span>
+      <span><b style="color:var(--blue)">■</b> 무엇인가</span>
+      <span><b style="color:var(--green)">■</b> 왜 하는가</span>
+      <span><b style="color:var(--red)">■</b> 견적 포인트</span>
+    </div>
+    <div id="content"></div>
+  </main>
+</section>
+
+<!-- 팝업 -->
+<div id="overlay" class="hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="t">
+        <div class="crumb" id="mCrumb"></div>
+        <div class="en" id="mEn"></div>
+        <div class="ko" id="mKo"></div>
+      </div>
+      <button class="close" id="mClose" title="닫기" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-foot" id="mFoot"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://pyxpconjlbtgiagluwqp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_WgAR5Hx-v7BTC-m10pU4iw_iN_lneCp";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// 로그인 화면의 아이디 → Supabase 계정 이메일
+const LOGIN_IDS = {
+  admin: "salestech@megaflexon.com",
+  newsales: "newsales@megaflexon.com",
+};
+
+const state = { role:null, cats:[], secs:[], items:[], tab:null, q:"" };
+const $ = id => document.getElementById(id);
+const el = (tag, props={}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => c != null && n.append(c));
+  return n;
+};
+
+const FIELDS = [
+  { key:"abbr",        label:"약어·용어 풀이", cls:"c-purple" },
+  { key:"what",        label:"무엇인가",       cls:"c-blue" },
+  { key:"why",         label:"왜 하는가",      cls:"c-green" },
+  { key:"quote_point", label:"견적 포인트",    cls:"c-red" },
+  { key:"extra",       label:"설명",           cls:"c-gray" },
+];
+
+/* ---------- 로그인 ---------- */
+async function boot(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if (!session) return showLogin();
+  const { data, error } = await sb.from("app_users").select("role").eq("user_id", session.user.id).maybeSingle();
+  if (error || !data) {
+    await sb.auth.signOut();
+    return showLogin("이 계정은 아직 열람 권한이 없습니다. 관리자에게 문의하세요.");
+  }
+  state.role = data.role;
+  await loadData();
+  showApp();
+}
+function showLogin(msg=""){ $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("loginMsg").textContent = msg; }
+function showApp(){
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  const b = $("roleBadge");
+  b.textContent = state.role === "admin" ? "관리자" : "신입";
+  b.className = "badge" + (state.role === "admin" ? " admin" : "");
+  if (!state.tab && state.cats.length) state.tab = state.cats[0].id;
+  render();
+}
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("loginMsg").textContent = "";
+  const id = $("email").value.trim().toLowerCase();
+  const email = id.includes("@") ? id : LOGIN_IDS[id];
+  if (!email) { $("loginMsg").textContent = "아이디 또는 비밀번호가 맞지 않습니다."; return; }
+  const { error } = await sb.auth.signInWithPassword({ email, password:$("pw").value });
+  if (error) {
+    const net = !error.status || /fetch|network/i.test(error.message || "");
+    $("loginMsg").textContent = net
+      ? "서버에 연결할 수 없습니다. 인터넷 연결을 확인하고 다시 시도해 주세요."
+      : "아이디 또는 비밀번호가 맞지 않습니다.";
+    return;
+  }
+  $("pw").value = "";
+  boot();
+});
+$("logout").addEventListener("click", async () => { await sb.auth.signOut(); state.role=null; showLogin(); });
+
+/* ---------- 데이터 ---------- */
+async function loadData(){
+  const [c,s,i] = await Promise.all([
+    sb.from("categories").select("*").order("sort"),
+    sb.from("sections").select("*").order("sort"),
+    sb.from("items").select("*").order("sort"),
+  ]);
+  if (c.error || s.error || i.error) { alert("데이터를 불러오지 못했습니다. 새로고침해 주세요."); return; }
+  state.cats = c.data; state.secs = s.data; state.items = i.data;
+}
+const itemById = id => state.items.find(x => x.id === id);
+const childrenOf = id => state.items.filter(x => x.parent_id === id).sort((a,b)=>a.sort-b.sort);
+const secById = id => state.secs.find(x => x.id === id);
+const catById = id => state.cats.find(x => x.id === id);
+const isAdmin = () => state.role === "admin";
+
+/* ---------- 목록 화면 ---------- */
+function render(){
+  const tabs = $("tabs"); tabs.replaceChildren();
+  state.cats.forEach(c => tabs.append(el("button", {
+    class:`tab ${c.color||"blue"} ${state.tab===c.id?"on":""}`,
+    text:`${c.code}. ${c.title_en}`,
+    onclick:()=>{ state.tab=c.id; $("search").value=""; state.q=""; render(); }
+  })));
+
+  const box = $("content"); box.replaceChildren();
+  if (state.q) return renderSearch(box);
+
+  const cat = catById(state.tab); if (!cat) return;
+  box.append(el("div", { class:`cat-desc ${cat.color||""}` },
+    el("b", { text:`${cat.code}. ${cat.title_en}` }), " ", el("span", { text:`(${cat.title_ko||""})` }),
+    el("div", { text:cat.description||"" })));
+
+  state.secs.filter(s => s.category_id===cat.id).forEach(sec => {
+    const wrap = el("div", { class:"section" },
+      el("h2", {}, el("span", { text:`${sec.code}. ${sec.title_ko || sec.title_en}` })));
+    if (sec.notice) wrap.append(el("div", { class:"notice", text:sec.notice }));
+    const menu = el("div", { class:"menu" });
+    state.items.filter(i => i.section_id===sec.id && !i.parent_id)
+      .sort((a,b)=>a.sort-b.sort).forEach(it => menu.append(menuButton(it)));
+    wrap.append(menu);
+    if (isAdmin()) wrap.append(el("button", { class:"btn ghost add-btn", text:"＋ 항목 추가",
+      onclick:()=>openEditor({ section_id:sec.id, parent_id:null }) }));
+    box.append(wrap);
+  });
+}
+function menuButton(it){
+  const kids = childrenOf(it.id).length;
+  return el("button", { class:"menu-item", onclick:()=>openItem(it.id) },
+    el("div", {},
+      el("div", { class:"en" }, it.title_en, kids ? el("span", { class:"tag", text:`하위 ${kids}` }) : null),
+      it.title_ko ? el("div", { class:"ko", text:it.title_ko }) : null),
+    el("span", { class:"arrow", text:"›" }));
+}
+function renderSearch(box){
+  const q = state.q.toLowerCase();
+  const hit = state.items.filter(it => {
+    const src = it.ref_item_id ? itemById(it.ref_item_id) || it : it;
+    return [it.title_en, it.title_ko, src.abbr, src.what, src.why, src.quote_point, src.extra]
+      .some(v => (v||"").toLowerCase().includes(q));
+  });
+  box.append(el("div", { class:"legend", text:`"${state.q}" 검색 결과 ${hit.length}건` }));
+  if (!hit.length) return box.append(el("div", { class:"empty", text:"검색 결과가 없습니다." }));
+  const menu = el("div", { class:"menu" });
+  hit.forEach(it => {
+    const sec = secById(it.section_id), cat = sec && catById(sec.category_id);
+    const b = menuButton(it);
+    b.querySelector(".ko")?.append(` · ${cat?.code}-${sec?.code}`);
+    menu.append(b);
+  });
+  box.append(menu);
+}
+$("search").addEventListener("input", e => { state.q = e.target.value.trim(); render(); });
+
+/* ---------- 팝업 ---------- */
+function crumbOf(it){
+  const sec = secById(it.section_id), cat = sec && catById(sec.category_id);
+  const parent = it.parent_id ? itemById(it.parent_id) : null;
+  return [cat && `${cat.code}. ${cat.title_en}`, sec && `${sec.code}. ${sec.title_ko||sec.title_en}`, parent && parent.title_en]
+    .filter(Boolean).join("  ›  ");
+}
+function fieldBlocks(src, openFirst=true){
+  const frag = document.createDocumentFragment();
+  let first = openFirst;
+  FIELDS.forEach(f => {
+    if (!src[f.key]) return;
+    const d = el("details", { class:`acc ${f.cls}` },
+      el("summary", { text:f.label }),
+      el("div", { class:"acc-body", text:src[f.key] }));
+    if (first) { d.open = true; first = false; }
+    frag.append(d);
+  });
+  return frag;
+}
+function openItem(id){
+  const it = itemById(id); if (!it) return;
+  const src = it.ref_item_id ? (itemById(it.ref_item_id) || it) : it;
+  $("mCrumb").textContent = crumbOf(it);
+  $("mEn").textContent = it.title_en;
+  $("mKo").textContent = it.title_ko || "";
+  const body = $("mBody"); body.replaceChildren();
+
+  if (it.ref_item_id && src !== it) {
+    const rs = secById(src.section_id), rc = rs && catById(rs.category_id);
+    body.append(el("div", { class:"ref-note", text:`${rc?.code}-${rs?.code} 항목과 같은 설명입니다.` }));
+  }
+  body.append(fieldBlocks(src));
+
+  const kids = childrenOf(src.id);
+  if (kids.length) {
+    const wrap = el("div", { class:"sub-wrap" }, el("h4", { text:"하위 항목 (눌러서 펼치기)" }));
+    kids.forEach(k => {
+      const ksrc = k.ref_item_id ? (itemById(k.ref_item_id) || k) : k;
+      const d = el("details", { class:"sub" },
+        el("summary", {}, k.title_en, k.title_ko ? el("div", { class:"ko", text:k.title_ko }) : null),
+        el("div", { class:"inner" }, fieldBlocks(ksrc, false)));
+      if (isAdmin()) d.querySelector(".inner").append(el("button", { class:"btn ghost add-btn", text:"이 하위 항목 편집",
+        onclick:()=>openEditor(k) }));
+      wrap.append(d);
+    });
+    body.append(wrap);
+  }
+
+  const foot = $("mFoot"); foot.replaceChildren();
+  if (isAdmin()) {
+    foot.append(
+      el("button", { class:"btn ghost", text:"＋ 하위 항목 추가", onclick:()=>openEditor({ section_id:it.section_id, parent_id:it.id }) }),
+      el("button", { class:"btn", text:"편집", onclick:()=>openEditor(it) }));
+  }
+  foot.append(el("button", { class:"btn ghost", text:"닫기", onclick:closeModal }));
+  showModal();
+}
+function showModal(){ $("overlay").classList.remove("hidden"); document.body.style.overflow="hidden"; $("mBody").scrollTop=0; }
+function closeModal(){ $("overlay").classList.add("hidden"); document.body.style.overflow=""; }
+$("mClose").addEventListener("click", closeModal);
+$("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("overlay").classList.contains("hidden")) closeModal(); });
+
+/* ---------- 관리자 편집 ---------- */
+function openEditor(it){
+  if (!isAdmin()) return;
+  const isNew = !it.id;
+  $("mCrumb").textContent = isNew ? "새 항목" : crumbOf(it);
+  $("mEn").textContent = isNew ? "항목 추가" : "항목 편집";
+  $("mKo").textContent = it.ref_item_id ? "※ 이 항목은 다른 항목의 설명을 함께 씁니다. 설명은 원본 항목에서 고치세요." : "";
+  const form = el("div", { class:"form" });
+  const inputs = {};
+  const add = (key, label, multi=false, hint="") => {
+    const inp = el(multi ? "textarea" : "input", {});
+    inp.value = it[key] ?? "";
+    inputs[key] = inp;
+    form.append(el("label", {}, label, hint ? el("span", { class:"hint", text:"  "+hint }) : null), inp);
+  };
+  add("title_en", "영문 항목명");
+  add("title_ko", "한글 항목명");
+  add("sort", "순서", false, "숫자가 작을수록 위");
+  if (!it.ref_item_id) FIELDS.forEach(f => add(f.key, f.label, true, "비워두면 팝업에 표시되지 않음"));
+  const body = $("mBody"); body.replaceChildren(form);
+
+  const foot = $("mFoot"); foot.replaceChildren();
+  if (!isNew) foot.append(el("button", { class:"btn danger", text:"삭제", onclick:async ()=>{
+    const kids = childrenOf(it.id).length;
+    if (!confirm(`"${it.title_en}" 항목을 삭제할까요?` + (kids ? `\n하위 항목 ${kids}개도 함께 삭제됩니다.` : "") + "\n삭제하면 되돌릴 수 없습니다.")) return;
+    const { error } = await sb.from("items").delete().eq("id", it.id);
+    if (error) return alert("삭제 실패: " + error.message);
+    await loadData(); render(); closeModal();
+  }}));
+  foot.append(
+    el("button", { class:"btn ghost", text:"취소", onclick:()=> isNew ? closeModal() : openItem(it.id) }),
+    el("button", { class:"btn", text:"저장", onclick:async ()=>{
+      const row = {};
+      for (const [k,inp] of Object.entries(inputs)) row[k] = k === "sort" ? (parseInt(inp.value,10)||0) : (inp.value.trim() || null);
+      if (!row.title_en) return alert("영문 항목명은 꼭 입력해 주세요.");
+      let res;
+      if (isNew) res = await sb.from("items").insert({ ...row, section_id:it.section_id, parent_id:it.parent_id }).select().single();
+      else res = await sb.from("items").update(row).eq("id", it.id).select().single();
+      if (res.error) return alert("저장 실패: " + res.error.message);
+      await loadData(); render();
+      openItem(it.parent_id && isNew ? it.parent_id : res.data.id);
+    }}));
+  showModal();
+}
+
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") showLogin(); });
+boot();
+</script>
+</body>
+</html>
